@@ -1,0 +1,92 @@
+.sf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.sf-modal-dialog {
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.sf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+}
+
+.sf-modal-title {
+  font-size: 1.1rem;
+  color: var(--text-primary, #0f172a);
+}
+
+.sf-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md, 8px);
+  color: var(--text-secondary, #64748b);
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sf-modal-close:hover {
+  background-color: var(--border-light, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}
+
+.sf-modal-body {
+  padding: 1.25rem;
+  color: var(--text-secondary, #64748b);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.sf-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  background-color: var(--bg-body, #f8fafc);
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.sf-btn-danger {
+  background-color: var(--accent-danger, #dc2626);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-md, 8px);
+}
+
+.sf-btn-danger:hover {
+  background-color: #b91c1c;
+}
+
+.sf-btn-cancel {
+  background-color: #ffffff;
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-color, #e2e8f0);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-md, 8px);
+}
+
+.sf-btn-cancel:hover {
+  background-color: var(--border-light, #f1f5f9);
+}

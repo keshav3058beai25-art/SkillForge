@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
 import ProgressBar from './ProgressBar';
 import './CourseCard.css';
 
@@ -21,6 +22,7 @@ import './CourseCard.css';
 function CourseCard({ course, completedLessons = [] }) {
   // Read enrollment state from global context
   const { enrollCourse, isCourseEnrolled } = useApp();
+  const { showToast } = useToast();
 
   // Destructure properties from the course prop
   const {
@@ -37,20 +39,26 @@ function CourseCard({ course, completedLessons = [] }) {
   const isEnrolled = isCourseEnrolled(id);
 
   // Calculate how many lessons in this course have been completed by the student
-  const completedInCourse = lessons.filter((lesson) =>
-    completedLessons.includes(lesson.id)
-  ).length;
-
-  const totalLessons = lessons.length;
-  const percentage =
-    totalLessons > 0 ? Math.round((completedInCourse / totalLessons) * 100) : 0;
-
-  const isFullyCompleted = totalLessons > 0 && completedInCourse === totalLessons;
+  const { completedInCourse, totalLessons, percentage, isFullyCompleted } =
+    useMemo(() => {
+      const done = lessons.filter((lesson) =>
+        completedLessons.includes(lesson.id)
+      ).length;
+      const total = lessons.length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      return {
+        completedInCourse: done,
+        totalLessons: total,
+        percentage: pct,
+        isFullyCompleted: total > 0 && done === total,
+      };
+    }, [lessons, completedLessons]);
 
   // Handle enroll button click
-  const handleEnroll = () => {
+  const handleEnroll = useCallback(() => {
     enrollCourse(id);
-  };
+    showToast(`Enrolled in "${title}"!`, 'success');
+  }, [enrollCourse, id, showToast, title]);
 
   return (
     <article className="course-card">
@@ -124,4 +132,4 @@ function CourseCard({ course, completedLessons = [] }) {
   );
 }
 
-export default CourseCard;
+export default React.memo(CourseCard);

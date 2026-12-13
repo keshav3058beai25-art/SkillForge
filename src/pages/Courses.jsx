@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { coursesData, getCategories } from '../data/coursesData';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { getCategories } from '../data/coursesData';
 import { fetchCourses } from '../data/fetchCourses';
 import { useApp } from '../context/AppContext';
+import { useDebounce } from '../hooks/useDebounce';
 import CourseCard from '../components/CourseCard';
+import Pagination from '../components/ui/Pagination';
 import './Courses.css';
 
 /**
@@ -29,9 +31,13 @@ function Courses() {
   // Read completedLessons from global context (instead of props)
   const { completedLessons } = useApp();
 
-  // State for search query and category filter
+  // State for search query, category filter, sorting, and pagination
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 250);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('default');
+  const [pageSize, setPageSize] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Async loading states
   const [courses, setCourses] = useState([]);       // Loaded course data
@@ -45,7 +51,7 @@ function Courses() {
    * loadCourses - Async function that fetches courses using a Promise
    * Demonstrates: async/await, try/catch, loading/error state management
    */
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
@@ -60,30 +66,60 @@ function Courses() {
       // Always turn off loading spinner
       setIsLoading(false);
     }
-  };
-
-  // useEffect with empty dependency array [] runs once on mount
-  useEffect(() => {
-    loadCourses();
   }, []);
 
-  // Filter courses based on user's search text and category selection
-  const filteredCourses = courses.filter((course) => {
-    const query = searchTerm.toLowerCase();
-    const matchesSearch =
-      course.title.toLowerCase().includes(query) ||
-      course.description.toLowerCase().includes(query);
+  // useEffect runs once on mount
+  useEffect(() => {
+    loadCourses();
+  }, [loadCourses]);
 
-    const matchesCategory =
-      selectedCategory === 'All' || course.category === selectedCategory;
+  // Memoized filtering + sorting of courses
+  const filteredCourses = useMemo(() => {
+    const query = debouncedSearch.toLowerCase();
+    const filtered = courses.filter((course) => {
+      const matchesSearch =
+        course.title.toLowerCase().includes(query) ||
+        course.description.toLowerCase().includes(query);
 
-    return matchesSearch && matchesCategory;
-  });
+      const matchesCategory =
+        selectedCategory === 'All' || course.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    });
+
+    const sorted = [...filtered];
+    if (sortBy === 'title-asc') {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortBy === 'title-desc') {
+      sorted.sort((a, b) => b.title.localeCompare(a.title));
+    } else if (sortBy === 'lessons-desc') {
+      sorted.sort((a, b) => (b.lessons?.length || 0) - (a.lessons?.length || 0));
+    }
+    return sorted;
+  }, [courses, debouncedSearch, selectedCategory, sortBy]);
+
+  // Reset to page 1 when filters or page size change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, selectedCategory, sortBy, pageSize]);
+
+  const { paginatedCourses, totalPages } = useMemo(() => {
+    if (pageSize === 'all') {
+      return { paginatedCourses: filteredCourses, totalPages: 1 };
+    }
+    const size = Number(pageSize);
+    const pages = Math.max(1, Math.ceil(filteredCourses.length / size));
+    const start = (currentPage - 1) * size;
+    return {
+      paginatedCourses: filteredCourses.slice(start, start + size),
+      totalPages: pages,
+    };
+  }, [filteredCourses, pageSize, currentPage]);
 
   // Handle clearing search input
-  const handleClearSearch = () => {
+  const handleClearSearch = useCallback(() => {
     setSearchTerm('');
-  };
+  }, []);
 
   return (
     <div className="courses-page page-container">
@@ -168,12 +204,44 @@ function Courses() {
                 </button>
               ))}
             </div>
+
+            {/* Sort & Page Size Controls */}
+            <div className="courses-extra-controls">
+              <label className="control-inline-label">
+                <span>Sort:</span>
+                <select
+                  aria-label="Sort courses"
+                  className="courses-select-control"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <option value="default">Default Order</option>
+                  <option value="title-asc">Title (A–Z)</option>
+                  <option value="title-desc">Title (Z–A)</option>
+                  <option value="lessons-desc">Most Lessons</option>
+                </select>
+              </label>
+
+              <label className="control-inline-label">
+                <span>Per page:</span>
+                <select
+                  aria-label="Courses per page"
+                  className="courses-select-control"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(e.target.value)}
+                >
+                  <option value="all">All</option>
+                  <option value="2">2</option>
+                  <option value="4">4</option>
+                </select>
+              </label>
+            </div>
           </section>
 
           {/* Results Count Bar */}
           <div className="results-count-bar">
             <span>
-              Showing <strong>{filteredCourses.length}</strong> of {courses.length} courses
+              Showing <strong>{paginatedCourses.length}</strong> of {filteredCourses.length} matching courses
             </span>
             {selectedCategory !== 'All' && (
               <span className="active-filter-indicator">
@@ -183,16 +251,24 @@ function Courses() {
           </div>
 
           {/* Courses Grid or Empty State */}
-          {filteredCourses.length > 0 ? (
-            <div className="courses-grid">
-              {filteredCourses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  completedLessons={completedLessons}
-                />
-              ))}
-            </div>
+          {paginatedCourses.length > 0 ? (
+            <>
+              <div className="courses-grid">
+                {paginatedCourses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    completedLessons={completedLessons}
+                  />
+                ))}
+              </div>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={filteredCourses.length}
+              />
+            </>
           ) : (
             <div className="empty-results-box">
               <span className="empty-icon">🔍</span>

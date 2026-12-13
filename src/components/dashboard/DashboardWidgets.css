@@ -1,0 +1,358 @@
+/* ==========================================================================
+   SkillForge Dashboard Modular Widgets Styles (Phase 3)
+   ========================================================================== */
+
+/* 1. Student Welcome Card */
+.dash-welcome-card {
+  background: linear-gradient(135deg, var(--primary-light, #eef2ff) 0%, #ffffff 100%);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-xl, 16px);
+  padding: 1.75rem 2rem;
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-welcome-title {
+  font-size: 1.85rem;
+  margin: 0.5rem 0 0.4rem;
+  color: var(--text-primary, #0f172a);
+}
+
+.dash-welcome-subtitle {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.98rem;
+  max-width: 640px;
+}
+
+.dash-welcome-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.dash-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--primary-color, #4f46e5);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: var(--radius-md, 8px);
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.dash-btn-primary:hover {
+  background-color: var(--primary-hover, #4338ca);
+  transform: translateY(-1px);
+}
+
+.dash-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-color, #e2e8f0);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: var(--radius-md, 8px);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dash-btn-secondary:hover {
+  border-color: var(--primary-color, #4f46e5);
+  background-color: var(--primary-light, #eef2ff);
+}
+
+/* 2. Section Headers & Filter Pills */
+.dash-section-block {
+  margin-bottom: 2.5rem;
+}
+
+.dash-section-header,
+.dash-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  flex-wrap: wrap;
+}
+
+.dash-section-hint {
+  font-size: 0.88rem;
+  color: var(--text-secondary, #64748b);
+  margin-top: 0.2rem;
+}
+
+.dash-filter-pills {
+  display: inline-flex;
+  gap: 0.45rem;
+  background-color: var(--bg-body, #f8fafc);
+  padding: 0.3rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.dash-filter-pill {
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-full, 9999px);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+  transition: all 0.2s ease;
+}
+
+.dash-filter-pill:hover {
+  color: var(--text-primary, #0f172a);
+}
+
+.dash-filter-pill.active {
+  background-color: var(--primary-color, #4f46e5);
+  color: #ffffff;
+}
+
+/* 3. Course Progress Cards Grid */
+.dash-course-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.1rem;
+}
+
+.dash-course-card {
+  background-color: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.dash-course-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.dash-course-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dash-course-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+
+.dash-course-title {
+  font-size: 1.05rem;
+  color: var(--text-primary, #0f172a);
+}
+
+.dash-course-meta {
+  font-size: 0.84rem;
+  color: var(--text-secondary, #64748b);
+}
+
+.dash-course-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.35rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-light, #f1f5f9);
+}
+
+/* 4. Two-Column Analytics Row (Weekly Chart + Recent Activity) */
+.dash-analytics-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.dash-widget-card {
+  background-color: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Weekly Chart */
+.weekly-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.6rem;
+  align-items: end;
+  height: 170px;
+  padding: 0.75rem 0.25rem 0.25rem;
+}
+
+.weekly-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 0.25rem;
+  border-radius: var(--radius-md, 8px);
+  transition: background-color 0.2s ease;
+}
+
+.weekly-bar-col:hover,
+.weekly-bar-col.selected {
+  background-color: var(--primary-light, #eef2ff);
+}
+
+.weekly-bar-value {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+
+.weekly-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  background-color: var(--border-light, #f1f5f9);
+  border-radius: var(--radius-sm, 6px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.weekly-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--primary-color, #4f46e5), var(--secondary-color, #0284c7));
+  border-radius: var(--radius-sm, 6px);
+  transition: height 0.3s ease;
+}
+
+.weekly-bar-day {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+.weekly-day-detail {
+  margin-top: 1rem;
+  padding: 0.65rem 0.9rem;
+  background-color: var(--bg-body, #f8fafc);
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.84rem;
+  color: var(--text-secondary, #64748b);
+}
+
+/* Recent Activity Feed */
+.activity-feed-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activity-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--bg-body, #f8fafc);
+  border: 1px solid var(--border-light, #f1f5f9);
+}
+
+.activity-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.activity-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary, #0f172a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-title:hover {
+  color: var(--primary-color, #4f46e5);
+}
+
+.activity-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-secondary, #64748b);
+}
+
+.activity-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full, 9999px);
+  background-color: var(--primary-light, #eef2ff);
+  color: var(--primary-color, #4f46e5);
+  flex-shrink: 0;
+}
+
+/* Empty State Box */
+.dash-empty-box {
+  background-color: var(--bg-body, #f8fafc);
+  border: 1px dashed var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-secondary, #64748b);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .dash-analytics-row {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-welcome-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-welcome-card {
+    padding: 1.25rem;
+  }
+
+  .dash-welcome-title {
+    font-size: 1.45rem;
+  }
+
+  .weekly-chart-bars {
+    gap: 0.25rem;
+  }
+}

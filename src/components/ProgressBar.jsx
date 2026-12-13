@@ -2,17 +2,22 @@ import React from 'react';
 import './ProgressBar.css';
 
 /**
- * ProgressBar Component
- * 
+ * ProgressBar Component (Memoized with React.memo)
+ *
  * Concepts Demonstrated:
- * - Reusable functional component
- * - Props with default values
- * - Dynamic inline styles (dynamic width calculation)
- * - Conditional rendering of percentage label
+ * - React.memo to prevent unnecessary re-renders when props are unchanged
+ * - Accessible ARIA progressbar attributes
+ * - Dynamic inline styles and conditional label rendering
  */
-function ProgressBar({ value = 0, showLabel = true, height = '8px' }) {
+function ProgressBar({
+  value = 0,
+  showLabel = true,
+  height = '8px',
+  label = 'Progress',
+}) {
   // Ensure value stays between 0 and 100
-  const normalizedValue = Math.min(100, Math.max(0, value));
+  const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const normalizedValue = Math.min(100, Math.max(0, numericValue));
 
   // Determine progress color tone based on completion level
   let barColor = 'var(--primary-color, #4f46e5)';
@@ -24,12 +29,20 @@ function ProgressBar({ value = 0, showLabel = true, height = '8px' }) {
 
   return (
     <div className="progress-bar-wrapper">
-      <div className="progress-track" style={{ height }}>
+      <div
+        className="progress-track"
+        style={{ height }}
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={normalizedValue}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div
           className="progress-fill"
           style={{
             width: `${normalizedValue}%`,
-            backgroundColor: barColor
+            backgroundColor: barColor,
           }}
         ></div>
       </div>
@@ -45,4 +58,4 @@ function ProgressBar({ value = 0, showLabel = true, height = '8px' }) {
   );
 }
 
-export default ProgressBar;
+export default React.memo(ProgressBar);

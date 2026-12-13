@@ -1,48 +1,53 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { env } from '../utils/env';
 import './Portfolio.css';
 
 /**
- * Portfolio Page Component (Mini-Project: Portfolio Site)
- *
- * Demonstrates:
- * 1. A simple student portfolio layout within the existing SkillForge project
- * 2. Sections: Introduction, Skills, Projects, Contact
- * 3. Semantic HTML sections and clean CSS layout
- * 4. This is one additional page inside SkillForge, not a replacement
- *
- * Note: This is a demo portfolio for the FEE evaluation requirement.
- * Update the personal details with your own information before submission.
+ * Portfolio Page Component
+ * Showcases the student's developer profile, technical skills,
+ * featured projects, and contact details integrated with SkillForge progress.
  */
 function Portfolio() {
-  // Skills data - local state (only needed by this component)
+  const { completedCoursesCount, overallProgress, notesCount } = useApp();
+
   const skills = [
-    { name: 'HTML5 & Semantic Tags', level: 90 },
-    { name: 'CSS3 (Flexbox, Grid, Media Queries)', level: 85 },
-    { name: 'JavaScript (ES6+)', level: 80 },
-    { name: 'React.js (Hooks, Router, Context)', level: 75 },
-    { name: 'Git & GitHub', level: 70 },
-    { name: 'Python (Basics & DSA)', level: 65 },
+    { name: 'HTML5 & Semantic Markup', level: 90, tier: 'Advanced' },
+    { name: 'CSS3 (Flexbox, Grid, Responsive UI)', level: 85, tier: 'Advanced' },
+    { name: 'JavaScript (ES6+, Async/Await)', level: 82, tier: 'Advanced' },
+    { name: 'React.js (Hooks, Router, Context)', level: 80, tier: 'Intermediate' },
+    { name: 'Testing (Vitest & React Testing Library)', level: 75, tier: 'Intermediate' },
+    { name: 'Git, GitHub & REST APIs', level: 74, tier: 'Intermediate' },
   ];
 
-  // Projects data - local state
   const projects = [
     {
-      title: 'SkillForge Learning Dashboard',
+      title: 'SkillForge Learning Platform',
+      badge: 'Featured Capstone',
       description:
-        'A React-based student learning platform with courses, quizzes, progress tracking, notes, and a dashboard. Built for FEE Evaluation.',
-      tech: ['React', 'React Router', 'Context API', 'CSS3'],
+        'A full-featured React learning platform with interactive courses, MCQ assessments, study notes CRUD, tested dashboard analytics, and route-based code splitting.',
+      tech: ['React 18', 'React Router', 'Context API', 'Vitest'],
+      link: '/dashboard',
+      linkLabel: 'Open Dashboard →',
     },
     {
-      title: 'Responsive Portfolio Website',
+      title: 'GitHub Developer Explorer',
+      badge: 'REST API App',
       description:
-        'A clean, responsive personal portfolio showcasing skills, projects, and contact information. Demonstrates modern HTML5 and CSS3.',
-      tech: ['HTML5', 'CSS3', 'JavaScript'],
+        'Live GitHub profile & repository explorer featuring debounced search, language filtering, sorting, error/retry handling, and IntersectionObserver infinite scrolling.',
+      tech: ['Fetch API', 'useDebounce', 'Infinite Scroll', 'Tabs'],
+      link: '/github',
+      linkLabel: 'Try Explorer →',
     },
     {
-      title: 'MCQ Quiz Application',
+      title: 'Interactive MCQ Assessment Engine',
+      badge: 'EdTech Tool',
       description:
-        'An interactive quiz system with timed assessments, question navigation, scoring, and detailed answer explanations.',
+        'Timed subject-wise quiz engine with question navigation palette, flag-for-review, automated scoring, mastery badges, and detailed answer explanations.',
       tech: ['React', 'useState', 'useEffect', 'useMemo'],
+      link: '/quiz',
+      linkLabel: 'Take a Quiz →',
     },
   ];
 
@@ -50,56 +55,110 @@ function Portfolio() {
     <div className="portfolio-page page-container">
       {/* Page Header */}
       <header className="page-header">
-        <span className="page-tag">👤 Portfolio</span>
-        <h1 className="page-title">Student Portfolio</h1>
+        <span className="page-tag">👤 Developer Portfolio</span>
+        <h1 className="page-title">{env.studentName}&apos;s Portfolio</h1>
         <p className="page-subtitle">
-          A simple portfolio page demonstrating the portfolio-site mini-project
-          requirement for FEE Evaluation 2.
+          Frontend engineering skills, featured web applications, and live
+          learning milestones.
         </p>
       </header>
 
-      {/* Introduction Section */}
-      <section className="portfolio-intro-card">
-        <div className="intro-avatar">👨‍💻</div>
-        <div className="intro-content">
-          <h2 className="intro-name">Keshav</h2>
-          <p className="intro-role">B.Tech CSE Student • Frontend Developer</p>
-          <p className="intro-bio">
-            I am a second-year Computer Science student passionate about web
-            development. I enjoy building clean, responsive user interfaces using
-            React and modern CSS. Currently learning advanced frontend concepts
-            including state management, routing, and component architecture.
-          </p>
+      {/* Hero Profile Card */}
+      <section className="portfolio-hero-card">
+        <div className="portfolio-hero-banner"></div>
+        <div className="portfolio-hero-body">
+          <div className="intro-avatar" aria-hidden="true">
+            {env.studentName.charAt(0).toUpperCase()}
+          </div>
+
+          <div className="intro-content">
+            <div className="intro-top-row">
+              <div>
+                <h2 className="intro-name">{env.studentName}</h2>
+                <p className="intro-role">
+                  B.Tech CSE Student &bull; Frontend &amp; React Developer
+                </p>
+              </div>
+              <span className="intro-availability-badge">
+                ● Open to Projects &amp; Internships
+              </span>
+            </div>
+
+            <p className="intro-bio">
+              Computer Science undergraduate focused on crafting fast,
+              accessible, and thoroughly tested web applications with React,
+              modern JavaScript, and responsive CSS architecture.
+            </p>
+
+            <div className="portfolio-hero-actions">
+              <Link to="/github" className="dash-btn-primary">
+                🐙 View GitHub Explorer
+              </Link>
+              <Link to="/courses" className="dash-btn-secondary">
+                📚 Explore Courses
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Live SkillForge Metrics Strip */}
+        <div className="portfolio-metrics-strip">
+          <div className="portfolio-metric">
+            <span className="pm-value">{overallProgress}%</span>
+            <span className="pm-label">Curriculum Mastery</span>
+          </div>
+          <div className="portfolio-metric">
+            <span className="pm-value">{completedCoursesCount}</span>
+            <span className="pm-label">Courses Completed</span>
+          </div>
+          <div className="portfolio-metric">
+            <span className="pm-value">{notesCount}</span>
+            <span className="pm-label">Study Notes Written</span>
+          </div>
         </div>
       </section>
 
-      {/* Skills Section */}
+      {/* Technical Skills Section */}
       <section className="portfolio-section">
-        <h2 className="portfolio-section-title">Technical Skills</h2>
+        <div className="portfolio-section-head">
+          <h2 className="portfolio-section-title">Technical Skills</h2>
+          <span className="portfolio-section-sub">
+            Core frontend &amp; engineering stack
+          </span>
+        </div>
         <div className="skills-grid">
           {skills.map((skill) => (
-            <div key={skill.name} className="skill-item">
+            <div key={skill.name} className="skill-card-item">
               <div className="skill-header">
                 <span className="skill-name">{skill.name}</span>
-                <span className="skill-level">{skill.level}%</span>
+                <span className="skill-tier-badge">{skill.tier}</span>
               </div>
-              <div className="skill-bar-track">
-                <div
-                  className="skill-bar-fill"
-                  style={{ width: `${skill.level}%` }}
-                ></div>
+              <div className="skill-bar-row">
+                <div className="skill-bar-track">
+                  <div
+                    className="skill-bar-fill"
+                    style={{ width: `${skill.level}%` }}
+                  ></div>
+                </div>
+                <span className="skill-level">{skill.level}%</span>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Projects Section */}
+      {/* Featured Projects Section */}
       <section className="portfolio-section">
-        <h2 className="portfolio-section-title">Projects</h2>
+        <div className="portfolio-section-head">
+          <h2 className="portfolio-section-title">Featured Projects</h2>
+          <span className="portfolio-section-sub">
+            Interactive modules built in React
+          </span>
+        </div>
         <div className="projects-grid">
           {projects.map((project) => (
             <article key={project.title} className="project-card">
+              <span className="project-badge">{project.badge}</span>
               <h3 className="project-title">{project.title}</h3>
               <p className="project-desc">{project.description}</p>
               <div className="project-tech-list">
@@ -109,6 +168,9 @@ function Portfolio() {
                   </span>
                 ))}
               </div>
+              <Link to={project.link} className="project-card-link">
+                {project.linkLabel}
+              </Link>
             </article>
           ))}
         </div>
@@ -116,24 +178,35 @@ function Portfolio() {
 
       {/* Contact Section */}
       <section className="portfolio-section portfolio-contact">
-        <h2 className="portfolio-section-title">Contact Information</h2>
+        <div className="portfolio-section-head">
+          <h2 className="portfolio-section-title">Connect &amp; Contact</h2>
+          <span className="portfolio-section-sub">
+            Reach out for collaborations or code reviews
+          </span>
+        </div>
         <div className="contact-grid">
-          <div className="contact-item">
-            <span className="contact-icon">📧</span>
+          <a href="mailto:keshav@example.com" className="contact-item">
+            <span className="contact-icon" aria-hidden="true">
+              📧
+            </span>
             <div>
               <span className="contact-label">Email</span>
               <span className="contact-value">keshav@example.com</span>
             </div>
-          </div>
-          <div className="contact-item">
-            <span className="contact-icon">🔗</span>
+          </a>
+          <Link to="/github" className="contact-item">
+            <span className="contact-icon" aria-hidden="true">
+              🐙
+            </span>
             <div>
               <span className="contact-label">GitHub</span>
               <span className="contact-value">github.com/keshav</span>
             </div>
-          </div>
+          </Link>
           <div className="contact-item">
-            <span className="contact-icon">📍</span>
+            <span className="contact-icon" aria-hidden="true">
+              📍
+            </span>
             <div>
               <span className="contact-label">Location</span>
               <span className="contact-value">India</span>

@@ -132,4 +132,50 @@ d:/Project/
 > *Answer:* We define `<Route path="/courses/:id" element={<CourseDetails ... />} />` in `App.jsx`. In `CourseDetails.jsx`, we call `useParams()` to extract `id` from the URL, and use `coursesData.find(...)` to render the matching course.
 
 **Q4: How is asynchronous JavaScript demonstrated?**  
-> *Answer:* In `QuoteCard.jsx`, `useEffect` executes an `async` function that uses `fetch('/quotes.json')` with `await response.json()`, handling loading and error states.
+> *Answer:* In `QuoteCard.jsx`, `useEffect` executes an `async` function that uses `fetch()` with `await response.json()`, handling loading and error states with offline fallback.
+
+---
+
+## 🧪 Phase 3 Upgrades: Testing, Performance & Deployment
+
+### 1. Testing Setup (Vitest + React Testing Library)
+Tests are organized into three levels under `src/tests/`:
+- **Unit Tests** (`src/tests/unit/`): `utils.test.js` (validation & dashboard analytics helpers) and `components.test.jsx` (`ProgressBar`, `FormInput`, `CourseCard`, and all 7 Dashboard widgets).
+- **Integration Tests** (`src/tests/integration/`): `dashboardFlow.test.jsx` (context-to-dashboard data flow & filters) and `notesAndCourses.test.jsx` (Notes validation/CRUD, Courses async error/retry, and 404 routing).
+- **UI & Re-render Tests** (`src/tests/ui/`): `uiAndRerender.test.jsx` (`Navbar` accessibility, `QuoteCard` offline fallback, `ErrorBoundary` recovery, and `React.memo` + `useCallback` re-render prevention).
+
+Run tests with:
+```bash
+npm test            # Run all tests once
+npm run test:watch  # Watch mode
+```
+
+### 2. Performance Optimization & Re-render Prevention
+- **`React.memo`**: Applied to reusable components (`ProgressBar`, `FormInput`, `CourseCard`) and all modular Dashboard widgets (`DashboardWelcome`, `DashboardStatsGrid`, `CourseProgressCards`, `WeeklyProgressChart`, `RecentActivityFeed`, `QuizPerformanceSummary`, `QuickNavigation`).
+- **`useMemo` & `useCallback`**: Used in `AppContext.jsx` to stabilize handler references and memoize derived context values, plus in `Courses.jsx`, `Notes.jsx`, `QuizPage.jsx`, and `Dashboard.jsx`.
+- **Route-Based Code Splitting (`React.lazy` + `Suspense`)**: Secondary routes in `src/App.jsx` are lazy-loaded with a `PageLoader` fallback and wrapped in an `ErrorBoundary`, with vendor chunk splitting configured in `vite.config.js`.
+
+### 3. Environment Variables (`.env.example`)
+Client-side environment variables use the `VITE_` prefix and are read safely via `src/utils/env.js`:
+- `VITE_APP_NAME`
+- `VITE_APP_ENV`
+- `VITE_STUDENT_NAME`
+- `VITE_QUOTES_API_URL`
+- `VITE_ENABLE_DEBUG_LOGS`
+
+Copy `.env.example` to `.env.local` for local overrides. Never store private API keys or secrets in `VITE_*` variables.
+
+### 4. Production Build & Deployment (Vercel / Netlify)
+Verify the production build locally:
+```bash
+npm run build
+npm run preview
+```
+
+#### Deploying to Vercel
+1. Connect your repository in the Vercel dashboard (or run `vercel` CLI).
+2. `vercel.json` is pre-configured with `npm run build`, output directory `dist`, and SPA fallback rewrites (`/(.*) -> /index.html`) so direct route refreshes work.
+
+#### Deploying to Netlify
+1. Connect your repository in the Netlify dashboard (or run `netlify deploy --prod`).
+2. `netlify.toml` and `public/_redirects` are pre-configured with `npm run build`, publish directory `dist`, and SPA fallback (`/* -> /index.html` with status `200`).

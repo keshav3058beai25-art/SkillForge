@@ -36,9 +36,11 @@ function FormInput({
 }) {
   // Unique ID for accessibility (links label to input)
   const inputId = `form-input-${name}`;
+  const errorId = `${inputId}-error`;
+  const hasError = Boolean(error);
 
   return (
-    <div className={`form-input-group ${error ? 'has-error' : ''}`}>
+    <div className={`form-input-group ${hasError ? 'has-error' : ''}`}>
       {/* Label with optional required indicator */}
       {label && (
         <label htmlFor={inputId} className="form-input-label">
@@ -57,6 +59,8 @@ function FormInput({
           value={value}
           onChange={onChange}
           rows={rows}
+          aria-invalid={hasError}
+          aria-describedby={hasError ? errorId : undefined}
         />
       ) : type === 'select' ? (
         <select
@@ -65,6 +69,8 @@ function FormInput({
           className="form-input-field form-select-field"
           value={value}
           onChange={onChange}
+          aria-invalid={hasError}
+          aria-describedby={hasError ? errorId : undefined}
         >
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -81,13 +87,19 @@ function FormInput({
           placeholder={placeholder}
           value={value}
           onChange={onChange}
+          aria-invalid={hasError}
+          aria-describedby={hasError ? errorId : undefined}
         />
       )}
 
       {/* Error message - only rendered when error is not empty */}
-      {error && <span className="form-input-error">{error}</span>}
+      {hasError && (
+        <span id={errorId} className="form-input-error" role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
 
-export default FormInput;
+export default React.memo(FormInput);

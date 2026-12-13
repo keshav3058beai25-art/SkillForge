@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { env } from '../utils/env';
 import './QuoteCard.css';
 
 /**
@@ -50,13 +51,13 @@ function QuoteCard() {
   const [quoteIndex, setQuoteIndex] = useState(0);
 
   // Asynchronous function to fetch daily developer motivation
-  const fetchQuote = async () => {
+  const fetchQuote = useCallback(async () => {
     setLoading(true);
 
     try {
-      // 1. Attempt to fetch quote from public API with timeout
-      const response = await fetch('https://dummyjson.com/quotes/random', {
-        headers: { 'Accept': 'application/json' }
+      // 1. Attempt to fetch quote from configured API endpoint
+      const response = await fetch(env.quotesApiUrl, {
+        headers: { Accept: 'application/json' },
       });
 
       if (!response.ok) {
@@ -68,24 +69,25 @@ function QuoteCard() {
 
       setQuoteData({
         quote: data.quote,
-        author: data.author
+        author: data.author,
       });
-    } catch (error) {
+    } catch {
       // 3. Graceful offline fallback if API is unreachable
-      const fallback = fallbackQuotes[quoteIndex % fallbackQuotes.length];
-      setQuoteData(fallback);
-      setQuoteIndex((prev) => prev + 1);
+      setQuoteIndex((prev) => {
+        const fallback = fallbackQuotes[prev % fallbackQuotes.length];
+        setQuoteData(fallback);
+        return prev + 1;
+      });
     } finally {
       // 4. End loading state
       setLoading(false);
     }
-  };
+  }, []);
 
-  // useEffect hook with empty dependency array []
   // Runs once when the component is first mounted to the DOM
   useEffect(() => {
     fetchQuote();
-  }, []);
+  }, [fetchQuote]);
 
   return (
     <section className="quote-card-container">

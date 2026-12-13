@@ -1,0 +1,30 @@
+.page-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 45vh;
+  gap: 0.85rem;
+  padding: 2rem;
+}
+
+.page-loader-spinner {
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--border-color, #e2e8f0);
+  border-top-color: var(--primary-color, #4f46e5);
+  border-radius: 50%;
+  animation: page-loader-spin 0.8s linear infinite;
+}
+
+.page-loader-text {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+@keyframes page-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

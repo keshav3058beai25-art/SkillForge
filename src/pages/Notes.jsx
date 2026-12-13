@@ -1,8 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { coursesData } from '../data/coursesData';
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
+import { useDebounce } from '../hooks/useDebounce';
+import { validateNoteForm } from '../utils/validation';
 import FormInput from '../components/FormInput';
+import Modal from '../components/ui/Modal';
+import Pagination from '../components/ui/Pagination';
 import './Notes.css';
 
 /**
@@ -33,6 +38,7 @@ function Notes() {
 
   // Global state from context (shared across pages)
   const { notes, addNote, updateNote, deleteNote } = useApp();
+  const { showToast } = useToast();
 
   // Parse course query param if user came from "Take Notes for this Course"
   const queryParams = new URLSearchParams(location.search);
@@ -44,6 +50,10 @@ function Notes() {
   const [content, setContent] = useState('');
   const [formErrors, setFormErrors] = useState({});  // Per-field error messages
   const [searchNotesQuery, setSearchNotesQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchNotesQuery, 250);
+  const [sortBy, setSortBy] = useState('newest');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [notePendingDelete, setNotePendingDelete] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
 
   // Edit mode state: tracks which note is being edited (null = add mode)
@@ -51,39 +61,32 @@ function Notes() {
 
   // Update selected course if query parameter changes in URL
   useEffect(() => {
-    const courseFromParam = queryParams.get('course');
+    const params = new URLSearchParams(location.search);
+    const courseFromParam = params.get('course');
     if (courseFromParam) {
       setSelectedCourse(courseFromParam);
     }
   }, [location.search]);
 
   // Course options for the FormInput select component
-  const courseOptions = coursesData.map((course) => ({
-    value: course.title,
-    label: course.title,
-  }));
+  const courseOptions = useMemo(
+    () =>
+      coursesData.map((course) => ({
+        value: course.title,
+        label: course.title,
+      })),
+    []
+  );
 
   /**
-   * Validate form fields before submission
-   * Returns an object with field-specific error messages
+   * Validate form fields before submission using shared validation utility
    */
-  const validateForm = () => {
-    const errors = {};
-
-    if (!title.trim()) {
-      errors.title = 'Please enter a note title.';
-    } else if (title.trim().length < 3) {
-      errors.title = 'Title must be at least 3 characters long.';
-    }
-
-    if (!content.trim()) {
-      errors.content = 'Please write some note content.';
-    } else if (content.trim().length < 10) {
-      errors.content = 'Content must be at least 10 characters long.';
-    }
-
-    return errors;
-  };
+  const validateForm = () =>
+    validateNoteForm({
+      title,
+      content,
+      course: selectedCourse,
+    });
 
   // Handle Form Submission (Add or Edit)
   const handleSubmitNote = (e) => {
@@ -106,6 +109,7 @@ function Notes() {
         content: content.trim(),
       });
       setSuccessMessage('Note updated successfully! ✅');
+      showToast('Note updated successfully!', 'success');
       setEditingNoteId(null);
     } else {
       // Add mode: create new note object
@@ -120,6 +124,7 @@ function Notes() {
       // Add note via context (updates global state → Dashboard auto-updates)
       addNote(newNote);
       setSuccessMessage('Note saved successfully! ✅');
+      showToast('Study note saved!', 'success');
     }
 
     // Reset Form Fields
@@ -154,27 +159,56 @@ function Notes() {
     setFormErrors({});
   };
 
-  // Handle Note Deletion (via context)
-  const handleDeleteNote = (idToDelete) => {
-    const isConfirmed = window.confirm('Are you sure you want to delete this note?');
-    if (isConfirmed) {
-      deleteNote(idToDelete);
-      // If we were editing this note, exit edit mode
-      if (editingNoteId === idToDelete) {
-        handleCancelEdit();
-      }
-    }
+  // Open accessible delete confirmation modal
+  const handleRequestDeleteNote = (note) => {
+    setNotePendingDelete(note);
   };
 
-  // Filter notes by search keyword
-  const filteredNotes = notes.filter((note) => {
-    const query = searchNotesQuery.toLowerCase();
-    return (
-      note.title.toLowerCase().includes(query) ||
-      note.content.toLowerCase().includes(query) ||
-      note.course.toLowerCase().includes(query)
+  // Confirm note deletion via Modal
+  const handleConfirmDeleteNote = () => {
+    if (!notePendingDelete) return;
+    deleteNote(notePendingDelete.id);
+    showToast('Study note deleted.', 'info');
+    if (editingNoteId === notePendingDelete.id) {
+      handleCancelEdit();
+    }
+    setNotePendingDelete(null);
+  };
+
+  // Filter + sort notes
+  const filteredNotes = useMemo(() => {
+    const query = debouncedSearchQuery.toLowerCase();
+    const filtered = notes.filter(
+      (note) =>
+        note.title.toLowerCase().includes(query) ||
+        note.content.toLowerCase().includes(query) ||
+        note.course.toLowerCase().includes(query)
     );
-  });
+
+    const sorted = [...filtered];
+    if (sortBy === 'oldest') {
+      sorted.sort((a, b) => Number(a.id) - Number(b.id));
+    } else if (sortBy === 'title') {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      sorted.sort((a, b) => Number(b.id) - Number(a.id));
+    }
+    return sorted;
+  }, [notes, debouncedSearchQuery, sortBy]);
+
+  const NOTES_PER_PAGE = 4;
+  const totalPages = Math.max(1, Math.ceil(filteredNotes.length / NOTES_PER_PAGE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedNotes = useMemo(() => {
+    const start = (currentPage - 1) * NOTES_PER_PAGE;
+    return filteredNotes.slice(start, start + NOTES_PER_PAGE);
+  }, [filteredNotes, currentPage]);
 
   return (
     <div className="notes-page page-container">
@@ -274,52 +308,79 @@ function Notes() {
             </h2>
 
             {notes.length > 0 && (
-              <input
-                type="text"
-                className="notes-filter-input"
-                placeholder="Filter saved notes..."
-                value={searchNotesQuery}
-                onChange={(e) => setSearchNotesQuery(e.target.value)}
-              />
+              <div className="notes-list-controls">
+                <input
+                  type="text"
+                  className="notes-filter-input"
+                  placeholder="Filter saved notes..."
+                  aria-label="Filter saved notes"
+                  value={searchNotesQuery}
+                  onChange={(e) => {
+                    setSearchNotesQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+                <select
+                  aria-label="Sort saved notes"
+                  className="notes-sort-select"
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="title">Title (A–Z)</option>
+                </select>
+              </div>
             )}
           </div>
 
-          {filteredNotes.length > 0 ? (
-            <div className="notes-cards-list">
-              {filteredNotes.map((note) => (
-                <article
-                  key={note.id}
-                  className={`note-card ${editingNoteId === note.id ? 'note-card-editing' : ''}`}
-                >
-                  <div className="note-card-header">
-                    <span className="note-course-tag">{note.course}</span>
-                    <span className="note-date">{note.createdAt}</span>
-                  </div>
+          {paginatedNotes.length > 0 ? (
+            <>
+              <div className="notes-cards-list">
+                {paginatedNotes.map((note) => (
+                  <article
+                    key={note.id}
+                    className={`note-card ${editingNoteId === note.id ? 'note-card-editing' : ''}`}
+                  >
+                    <div className="note-card-header">
+                      <span className="note-course-tag">{note.course}</span>
+                      <span className="note-date">{note.createdAt}</span>
+                    </div>
 
-                  <h3 className="note-title">{note.title}</h3>
-                  <p className="note-content-body">{note.content}</p>
+                    <h3 className="note-title">{note.title}</h3>
+                    <p className="note-content-body">{note.content}</p>
 
-                  <div className="note-card-footer">
-                    <button
-                      className="btn-edit-note"
-                      onClick={() => handleEditNote(note)}
-                      title="Edit this note"
-                      type="button"
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button
-                      className="btn-delete-note"
-                      onClick={() => handleDeleteNote(note.id)}
-                      title="Delete this note"
-                      type="button"
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+                    <div className="note-card-footer">
+                      <button
+                        className="btn-edit-note"
+                        onClick={() => handleEditNote(note)}
+                        title="Edit this note"
+                        type="button"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        className="btn-delete-note"
+                        onClick={() => handleRequestDeleteNote(note)}
+                        title="Delete this note"
+                        type="button"
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={filteredNotes.length}
+              />
+            </>
           ) : (
             <div className="empty-notes-box">
               <span className="empty-notes-icon">📒</span>
@@ -333,6 +394,37 @@ function Notes() {
           )}
         </section>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(notePendingDelete)}
+        onClose={() => setNotePendingDelete(null)}
+        title="Delete Study Note"
+        footer={
+          <>
+            <button
+              type="button"
+              className="sf-btn-cancel"
+              onClick={() => setNotePendingDelete(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="sf-btn-danger"
+              onClick={handleConfirmDeleteNote}
+            >
+              Delete Note
+            </button>
+          </>
+        }
+      >
+        <p>
+          Are you sure you want to delete{' '}
+          <strong>"{notePendingDelete?.title}"</strong>? This action cannot be
+          undone.
+        </p>
+      </Modal>
     </div>
   );
 }

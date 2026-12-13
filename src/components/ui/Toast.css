@@ -1,0 +1,53 @@
+.sf-toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  z-index: 1100;
+  max-width: 360px;
+  width: calc(100vw - 2rem);
+}
+
+.sf-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--card-bg, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.sf-toast-success {
+  border-left: 4px solid var(--accent-success, #16a34a);
+}
+
+.sf-toast-error {
+  border-left: 4px solid var(--accent-danger, #dc2626);
+}
+
+.sf-toast-info {
+  border-left: 4px solid var(--secondary-color, #0284c7);
+}
+
+.sf-toast-msg {
+  flex: 1;
+}
+
+.sf-toast-close {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.85rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.sf-toast-close:hover {
+  background-color: var(--border-light, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}

@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from 'react';
 import { coursesData } from '../data/coursesData';
 
 /**
@@ -155,38 +162,37 @@ export function AppProvider({ children }) {
   }, [enrolledCourses]);
 
   // =========================================================================
-  // HANDLER FUNCTIONS (shared across pages via context)
+  // HANDLER FUNCTIONS (memoized with useCallback to prevent child re-renders)
   // =========================================================================
 
   /** Toggle a lesson's completion status */
-  const handleToggleLesson = (lessonId) => {
-    if (completedLessons.includes(lessonId)) {
-      setCompletedLessons(completedLessons.filter((id) => id !== lessonId));
-    } else {
-      setCompletedLessons([...completedLessons, lessonId]);
-    }
-  };
+  const handleToggleLesson = useCallback((lessonId) => {
+    setCompletedLessons((prev) =>
+      prev.includes(lessonId)
+        ? prev.filter((id) => id !== lessonId)
+        : [...prev, lessonId]
+    );
+  }, []);
 
   /** Called when a quiz is completed - updates quiz scores */
-  const handleQuizComplete = (updatedScores) => {
+  const handleQuizComplete = useCallback((updatedScores) => {
     setQuizScores(updatedScores);
-  };
+  }, []);
 
   /** Mark all lessons of a course as completed (after passing MCQs) */
-  const handleCompleteCourseLessons = (courseId) => {
+  const handleCompleteCourseLessons = useCallback((courseId) => {
     const numericId = Number(courseId);
     const course = coursesData.find((c) => c.id === numericId);
     if (!course) return;
 
     const courseLessonIds = course.lessons.map((l) => l.id);
-    setCompletedLessons((prev) => {
-      const updated = Array.from(new Set([...prev, ...courseLessonIds]));
-      return updated;
-    });
-  };
+    setCompletedLessons((prev) =>
+      Array.from(new Set([...prev, ...courseLessonIds]))
+    );
+  }, []);
 
   /** Reset all progress (lessons + quiz scores) with confirmation */
-  const handleResetProgress = () => {
+  const handleResetProgress = useCallback(() => {
     const isConfirmed = window.confirm(
       'Are you sure you want to reset all completed lessons and quiz scores?'
     );
@@ -194,100 +200,135 @@ export function AppProvider({ children }) {
       setCompletedLessons([]);
       setQuizScores({});
     }
-  };
+  }, []);
 
   /** Enroll in a course (adds course ID to enrolledCourses) */
-  const enrollCourse = (courseId) => {
+  const enrollCourse = useCallback((courseId) => {
     const numericId = Number(courseId);
     setEnrolledCourses((prev) => {
-      if (prev.includes(numericId)) return prev; // already enrolled
+      if (prev.includes(numericId)) return prev;
       return [...prev, numericId];
     });
-  };
+  }, []);
 
   /** Unenroll from a course */
-  const unenrollCourse = (courseId) => {
+  const unenrollCourse = useCallback((courseId) => {
     const numericId = Number(courseId);
     setEnrolledCourses((prev) => prev.filter((id) => id !== numericId));
-  };
+  }, []);
 
   /** Check if a course is enrolled */
-  const isCourseEnrolled = (courseId) => {
-    return enrolledCourses.includes(Number(courseId));
-  };
+  const isCourseEnrolled = useCallback(
+    (courseId) => enrolledCourses.includes(Number(courseId)),
+    [enrolledCourses]
+  );
 
   /** Add a new note */
-  const addNote = (newNote) => {
+  const addNote = useCallback((newNote) => {
     setNotes((prev) => [newNote, ...prev]);
-  };
+  }, []);
 
   /** Update an existing note by ID */
-  const updateNote = (noteId, updatedFields) => {
+  const updateNote = useCallback((noteId, updatedFields) => {
     setNotes((prev) =>
       prev.map((note) =>
         note.id === noteId ? { ...note, ...updatedFields } : note
       )
     );
-  };
+  }, []);
 
   /** Delete a note by ID */
-  const deleteNote = (noteId) => {
+  const deleteNote = useCallback((noteId) => {
     setNotes((prev) => prev.filter((note) => note.id !== noteId));
-  };
+  }, []);
 
   // =========================================================================
-  // DERIVED VALUES (calculated from state, useful for Dashboard)
-  // These update automatically whenever the underlying state changes.
+  // DERIVED VALUES (memoized with useMemo to avoid redundant recalculations)
   // =========================================================================
-  const totalCourses = coursesData.length;
+  const {
+    totalCourses,
+    totalLessons,
+    completedCoursesCount,
+    overallProgress,
+  } = useMemo(() => {
+    const total = coursesData.length;
+    const lessonsTotal = coursesData.reduce(
+      (acc, course) => acc + course.lessons.length,
+      0
+    );
+    const completedCourses = coursesData.filter((course) =>
+      course.lessons.every((lesson) => completedLessons.includes(lesson.id))
+    ).length;
+    const progressPct =
+      lessonsTotal > 0
+        ? Math.round((completedLessons.length / lessonsTotal) * 100)
+        : 0;
 
-  const totalLessons = coursesData.reduce(
-    (acc, course) => acc + course.lessons.length,
-    0
-  );
-
-  const completedCoursesCount = coursesData.filter((course) =>
-    course.lessons.every((lesson) => completedLessons.includes(lesson.id))
-  ).length;
-
-  const overallProgress =
-    totalLessons > 0
-      ? Math.round((completedLessons.length / totalLessons) * 100)
-      : 0;
+    return {
+      totalCourses: total,
+      totalLessons: lessonsTotal,
+      completedCoursesCount: completedCourses,
+      overallProgress: progressPct,
+    };
+  }, [completedLessons]);
 
   const notesCount = notes.length;
   const enrolledCount = enrolledCourses.length;
 
   // =========================================================================
-  // CONTEXT VALUE - everything exposed to child components
+  // CONTEXT VALUE - memoized so consumers only re-render when values change
   // =========================================================================
-  const contextValue = {
-    // State
-    completedLessons,
-    quizScores,
-    notes,
-    enrolledCourses,
+  const contextValue = useMemo(
+    () => ({
+      // State
+      completedLessons,
+      quizScores,
+      notes,
+      enrolledCourses,
 
-    // Handlers
-    handleToggleLesson,
-    handleQuizComplete,
-    handleCompleteCourseLessons,
-    handleResetProgress,
-    enrollCourse,
-    unenrollCourse,
-    isCourseEnrolled,
-    addNote,
-    updateNote,
-    deleteNote,
+      // Handlers
+      handleToggleLesson,
+      handleQuizComplete,
+      handleCompleteCourseLessons,
+      handleResetProgress,
+      enrollCourse,
+      unenrollCourse,
+      isCourseEnrolled,
+      addNote,
+      updateNote,
+      deleteNote,
 
-    // Derived values for Dashboard
-    totalCourses,
-    totalLessons,
-    completedCoursesCount,
-    overallProgress,
-    notesCount,
-    enrolledCount,
-  };
+      // Derived values for Dashboard
+      totalCourses,
+      totalLessons,
+      completedCoursesCount,
+      overallProgress,
+      notesCount,
+      enrolledCount,
+    }),
+    [
+      completedLessons,
+      quizScores,
+      notes,
+      enrolledCourses,
+      handleToggleLesson,
+      handleQuizComplete,
+      handleCompleteCourseLessons,
+      handleResetProgress,
+      enrollCourse,
+      unenrollCourse,
+      isCourseEnrolled,
+      addNote,
+      updateNote,
+      deleteNote,
+      totalCourses,
+      totalLessons,
+      completedCoursesCount,
+      overallProgress,
+      notesCount,
+      enrolledCount,
+    ]
+  );
 
   // 2. Provide the context value to all children
   return (

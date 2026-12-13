@@ -1,148 +1,120 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { coursesData } from '../data/coursesData';
+import { env } from '../utils/env';
+import {
+  buildCourseProgressList,
+  calculateQuizSummary,
+  buildRecentActivities,
+  buildWeeklyProgressData,
+} from '../utils/dashboardUtils';
 import ProgressBar from '../components/ProgressBar';
+import DashboardWelcome from '../components/dashboard/DashboardWelcome';
+import DashboardStatsGrid from '../components/dashboard/DashboardStatsGrid';
+import CourseProgressCards from '../components/dashboard/CourseProgressCards';
+import WeeklyProgressChart from '../components/dashboard/WeeklyProgressChart';
+import RecentActivityFeed from '../components/dashboard/RecentActivityFeed';
+import QuizPerformanceSummary from '../components/dashboard/QuizPerformanceSummary';
+import QuickNavigation from '../components/dashboard/QuickNavigation';
 import './Dashboard.css';
+import '../components/dashboard/DashboardWidgets.css';
 
 /**
- * Dashboard Page Component (Mini-Project for Evaluation 2)
+ * Dashboard Page Component
  *
- * Concepts Demonstrated:
- * 1. useContext via useApp() hook - reads global state without props
- * 2. Derived calculations from context state (progress %, completed courses)
- * 3. Automatic updates - when user completes lessons, takes quizzes, or adds notes,
- *    the dashboard values update instantly because they come from shared context
- * 4. This serves as the "Shopping Cart / Dashboard" mini-project requirement
- *
- * Global State Used (from AppContext):
- * - completedLessons → count of completed lessons
- * - quizScores → recent quiz results
- * - notes → notes count
- * - totalCourses, completedCoursesCount, overallProgress → derived values
+ * Composes the tested, memoized Dashboard Component Set:
+ * 1. DashboardWelcome - Personalized student welcome section
+ * 2. DashboardStatsGrid - Key learning statistics
+ * 3. CourseProgressCards - Interactive course progress cards with filters
+ * 4. WeeklyProgressChart - Weekly study visualization
+ * 5. RecentActivityFeed - Recent learning activities
+ * 6. QuizPerformanceSummary - Quiz performance & mastery summary
+ * 7. Course Progress Breakdown Table - Detailed tabular view
+ * 8. QuickNavigation - Fast navigation to Courses, Quizzes, Notes, Progress
  */
 function Dashboard() {
-  // Read all needed values from global context (no props needed!)
   const {
     completedLessons,
     quizScores,
     notes,
+    enrolledCourses,
     totalCourses,
     totalLessons,
     completedCoursesCount,
     overallProgress,
     notesCount,
+    enrolledCount,
   } = useApp();
 
-  // Quiz statistics derived from quizScores
-  const quizEntries = Object.values(quizScores);
-  const totalQuizzesTaken = quizEntries.length;
-  const averageQuizScore =
-    totalQuizzesTaken > 0
-      ? Math.round(
-          quizEntries.reduce((acc, q) => acc + q.percentage, 0) / totalQuizzesTaken
-        )
-      : 0;
+  const quizSummary = useMemo(
+    () => calculateQuizSummary(quizScores),
+    [quizScores]
+  );
 
-  // Per-course progress for the breakdown table
-  const courseProgress = coursesData.map((course) => {
-    const completedInCourse = course.lessons.filter((l) =>
-      completedLessons.includes(l.id)
-    ).length;
-    const percentage =
-      course.lessons.length > 0
-        ? Math.round((completedInCourse / course.lessons.length) * 100)
-        : 0;
-    const quizData = quizScores[course.id];
+  const courseProgress = useMemo(
+    () =>
+      buildCourseProgressList(
+        coursesData,
+        completedLessons,
+        enrolledCourses,
+        quizScores
+      ),
+    [completedLessons, enrolledCourses, quizScores]
+  );
 
-    return {
-      id: course.id,
-      title: course.title,
-      category: course.category,
-      completedLessons: completedInCourse,
-      totalLessons: course.lessons.length,
-      percentage,
-      quizScore: quizData ? `${quizData.percentage}%` : '—',
-    };
-  });
+  const recentActivities = useMemo(
+    () =>
+      buildRecentActivities(coursesData, completedLessons, quizScores, notes, 6),
+    [completedLessons, quizScores, notes]
+  );
+
+  const weeklyData = useMemo(
+    () => buildWeeklyProgressData(completedLessons, quizScores, notes),
+    [completedLessons, quizScores, notes]
+  );
 
   return (
     <div className="dashboard-page page-container">
-      {/* Page Header */}
-      <header className="page-header">
-        <span className="page-tag">📊 Learning Dashboard</span>
-        <h1 className="page-title">My Dashboard</h1>
-        <p className="page-subtitle">
-          A real-time overview of your learning progress. All values update
-          automatically when you complete lessons, take quizzes, or add notes.
-        </p>
-      </header>
+      {/* 1. Student Welcome Section */}
+      <DashboardWelcome
+        studentName={env.studentName}
+        overallProgress={overallProgress}
+        enrolledCount={enrolledCount}
+        completedLessonsCount={completedLessons.length}
+        totalLessons={totalLessons}
+      />
 
-      {/* Main Stats Cards */}
-      <section className="dashboard-stats-grid">
-        <div className="dash-stat-card dash-card-primary">
-          <div className="dash-stat-icon">📚</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Total Courses</span>
-            <h2 className="dash-stat-value">{totalCourses}</h2>
-          </div>
-        </div>
+      {/* 2. Learning Statistics */}
+      <DashboardStatsGrid
+        totalCourses={totalCourses}
+        completedCoursesCount={completedCoursesCount}
+        overallProgress={overallProgress}
+        notesCount={notesCount}
+        totalQuizzesTaken={quizSummary.totalQuizzesTaken}
+        averageQuizScore={quizSummary.averageQuizScore}
+      />
 
-        <div className="dash-stat-card dash-card-success">
-          <div className="dash-stat-icon">✅</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Completed Courses</span>
-            <h2 className="dash-stat-value">
-              {completedCoursesCount}{' '}
-              <span className="dash-stat-sub">/ {totalCourses}</span>
-            </h2>
-          </div>
-        </div>
+      {/* 3. Course Progress Cards */}
+      <CourseProgressCards courseProgress={courseProgress} />
 
-        <div className="dash-stat-card dash-card-info">
-          <div className="dash-stat-icon">🎯</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Overall Progress</span>
-            <h2 className="dash-stat-value">{overallProgress}%</h2>
-          </div>
-          <div className="dash-stat-bar">
-            <ProgressBar value={overallProgress} showLabel={false} height="8px" />
-          </div>
-        </div>
+      {/* 4 & 5. Weekly Learning Progress + Recent Learning Activities */}
+      <div className="dash-analytics-row">
+        <WeeklyProgressChart weeklyData={weeklyData} />
+        <RecentActivityFeed activities={recentActivities} />
+      </div>
 
-        <div className="dash-stat-card">
-          <div className="dash-stat-icon">📝</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Study Notes</span>
-            <h2 className="dash-stat-value">{notesCount}</h2>
-          </div>
-        </div>
+      {/* 6. Quiz Performance Summary */}
+      <QuizPerformanceSummary quizSummary={quizSummary} />
 
-        <div className="dash-stat-card">
-          <div className="dash-stat-icon">🏆</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Quizzes Taken</span>
-            <h2 className="dash-stat-value">
-              {totalQuizzesTaken}{' '}
-              <span className="dash-stat-sub">/ {totalCourses}</span>
-            </h2>
-          </div>
-        </div>
-
-        <div className="dash-stat-card">
-          <div className="dash-stat-icon">📈</div>
-          <div className="dash-stat-content">
-            <span className="dash-stat-label">Avg Quiz Score</span>
-            <h2 className="dash-stat-value">
-              {totalQuizzesTaken > 0 ? `${averageQuizScore}%` : 'N/A'}
-            </h2>
-          </div>
-        </div>
-      </section>
-
-      {/* Course Progress Breakdown Table */}
-      <section className="dashboard-breakdown">
-        <h3 className="section-subheading">Course Progress Breakdown</h3>
+      {/* Detailed Course Progress Breakdown Table */}
+      <section
+        className="dashboard-breakdown"
+        aria-labelledby="breakdown-table-heading"
+      >
+        <h3 id="breakdown-table-heading" className="section-subheading">
+          Course Progress Breakdown
+        </h3>
         <div className="dashboard-table-wrapper">
           <table className="dashboard-table">
             <thead>
@@ -170,6 +142,7 @@ function Dashboard() {
                       value={cp.percentage}
                       showLabel={false}
                       height="6px"
+                      label={`${cp.title} completion`}
                     />
                     <span className="table-progress-text">{cp.percentage}%</span>
                   </td>
@@ -189,61 +162,8 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Recent Quiz Scores */}
-      {totalQuizzesTaken > 0 && (
-        <section className="dashboard-recent-quizzes">
-          <h3 className="section-subheading">Recent Quiz Results</h3>
-          <div className="recent-quiz-cards">
-            {quizEntries.map((quiz) => (
-              <div key={quiz.courseId} className="recent-quiz-card">
-                <div className="rq-card-header">
-                  <span className="rq-course-name">{quiz.courseTitle}</span>
-                  <span
-                    className={`rq-score-badge ${
-                      quiz.percentage >= 85
-                        ? 'rq-high'
-                        : quiz.percentage >= 60
-                        ? 'rq-med'
-                        : 'rq-low'
-                    }`}
-                  >
-                    {quiz.percentage}%
-                  </span>
-                </div>
-                <p className="rq-score-detail">
-                  {quiz.score} / {quiz.totalQuestions} correct
-                </p>
-                <Link to={`/quiz/${quiz.courseId}`} className="rq-retake-link">
-                  Retake Quiz →
-                </Link>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Quick Navigation Links */}
-      <section className="dashboard-quick-links">
-        <h3 className="section-subheading">Quick Actions</h3>
-        <div className="quick-links-grid">
-          <Link to="/courses" className="quick-link-card">
-            <span className="ql-icon">📚</span>
-            <span className="ql-text">Browse Courses</span>
-          </Link>
-          <Link to="/quiz" className="quick-link-card">
-            <span className="ql-icon">🎯</span>
-            <span className="ql-text">Take a Quiz</span>
-          </Link>
-          <Link to="/notes" className="quick-link-card">
-            <span className="ql-icon">📝</span>
-            <span className="ql-text">Add Notes</span>
-          </Link>
-          <Link to="/progress" className="quick-link-card">
-            <span className="ql-icon">📊</span>
-            <span className="ql-text">View Progress</span>
-          </Link>
-        </div>
-      </section>
+      {/* 7. Quick Navigation */}
+      <QuickNavigation />
     </div>
   );
 }
